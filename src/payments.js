@@ -177,6 +177,12 @@ export class Payments {
     return key ? this.reader.displayName(this.reader.people.get(key)) : readName(party.raw ?? party.key)?.name ?? "";
   }
 
+  /** Keys of who sent to whom: never one person, so "Rin udah tf Rina" says that Rin is not Rina. */
+  pairs() {
+    const keyOf = ({ key, raw }) => this.reader.resolve(key ?? readName(raw)?.key ?? "");
+    return [...this.found, ...this.withoutAmount].filter(({ from, to }) => from && to).map(({ from, to }) => [keyOf(from), keyOf(to)]);
+  }
+
   // --- at the end, when everybody is known ---
 
   finish() {

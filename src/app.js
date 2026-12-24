@@ -5,7 +5,7 @@ import { showQuestions } from "./question-view.js";
 import { readNotes } from "./read-notes.js";
 import { drawSummary } from "./summary-image.js";
 import { formatRupiah } from "./rupiah.js";
-import { addTick, createNotes, loadNotes, removeTick, saveNotes } from "./saved-notes.js";
+import { addAnswer, addTick, createNotes, loadNotes, removeTick, saveNotes } from "./saved-notes.js";
 import { groupText, roundingText, summarize } from "./summary.js";
 
 const EXAMPLE = `Yang ikut: Andi, Budi, Sari, Dodi, Rina
@@ -126,7 +126,10 @@ function unmarkSent(payment) {
 }
 
 function renderUnread() {
-  const item = ({ text, reason }) => element("li", {}, text, ...(reason ? [element("span", { textContent: reason })] : []));
+  const ignore = ({ key, text }) => element("button", {
+    type: "button", className: "quiet", textContent: "Abaikan", "aria-label": `Abaikan: ${text}`, onclick: () => update({ answers: addAnswer(notes.answers, { key, options: [] }, "yes") }),
+  });
+  const item = (part) => element("li", {}, part.text, ...(part.reason ? [element("span", { textContent: part.reason })] : []), ...(part.matters ? [ignore(part)] : []));
   const matters = read.unread.filter((part) => part.matters);
   const chatter = read.unread.filter((part) => !part.matters);
   byId("unread").hidden = matters.length === 0;
@@ -204,7 +207,7 @@ function say(text, expenseKey) {
 
 function answer(question, value) {
   if (question.kind === "count" && typeof value === "string") return addPerson(value);
-  return update({ answers: { ...notes.answers, [question.key]: value } });
+  return update({ answers: addAnswer(notes.answers, question, value) });
 }
 
 function addPerson(name) {

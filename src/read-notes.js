@@ -2,8 +2,9 @@
 // always give the same result. A question is allowed, a wrong number without a
 // question never is, and what was not read is in `unread`.
 import { findMoney, withDigits } from "./money.js";
-import { areAlike, cleanWord, isFiller, mayBeName, readName, split, takeNames } from "./names.js";
+import { areAlike, cleanWord, isFiller, isShortOfKnown, isWorthAsking, mayBeName, readName, split, takeNames } from "./names.js";
 import { IS_EXPENSE, Payments } from "./payments.js";
+import { hasOpenNumber, isYear, namesOccasion } from "./plain-numbers.js";
 import { isAboutSending } from "./read-payment.js";
 import { COMMON_NAMES, COUNT_WORDS, FILLERS, ITEM_WORDS, JOINERS, ME, NOT, STOP_WORDS, TITLES, VERBS } from "./words.js";
 import { formatRupiah } from "./rupiah.js";
@@ -49,6 +50,7 @@ class Reader {
     this.people = new Map();
     this.aliases = new Map();
     this.together = []; // names written in one list are different people
+    this.apart = []; // so are these, for a short name only
     this.expenses = [];
     this.questions = new Map();
     this.unread = [];
@@ -66,7 +68,8 @@ class Reader {
 
   // --- people ---
 
-  person(raw, { isAdded = false } = {}) {
+  /** isPassing: only mentioned in what somebody else paid. */
+  person(raw, { isAdded = false, isPassing = false } = {}) {
     const word = cleanWord(raw);
     if (ME.has(word)) return this.me(word);
     const read = readName(raw);
@@ -74,8 +77,10 @@ class Reader {
     let key = this.resolve(read.key);
     const existing = this.people.get(key);
     if (existing && read.title && existing.title && existing.title !== read.title) key = this.resolve(`${read.title} ${read.key}`);
-    if (!this.people.has(key)) this.people.set(key, { key, title: read.title, name: read.name, hasBare: !read.title, isAdded, isSecond: key.startsWith(`${read.title} `) });
+    if (!this.people.has(key)) this.people.set(key, { key, title: read.title, name: read.name, hasBare: !read.title, isAdded, isSecond: key.startsWith(`${read.title} `), isIntroduced: false, line: isAdded ? "" : this.line });
     const person = this.people.get(key);
+    if (read.key === key) person.name = read.name; // not the "Rin" that came before "Rina"
+    if (!isPassing) person.isIntroduced = true;
     if (!read.title) person.hasBare = true;
     person.title ||= read.title;
     return key;
@@ -181,8 +186,17 @@ class Reader {
     if (text === null) return;
     const money = findMoney(text);
     if (money.length === 0) return this.readStatement(text);
+    if (this.isTitle(text, money)) return this.readStatement(text, { hasYear: true });
     this.isList = false;
     this.readExpenses(text, money);
+  }
+
+  // "Liburan Bali 2027", without anybody who may have paid 2.027.
+  isTitle(text, money) {
+    if (this.carry || !money.every(({ value, options }) => value === null && options.length === 1 && isYear(options[0]))) return false;
+    const tokens = split(text);
+    if (tokens.length === 1) return !this.sender;
+    return namesOccasion(text) && !tokens.some((token, index) => VERBS.has(cleanWord(token)) || ME.has(cleanWord(token)) || takeNames(tokens.slice(index), this.known).used > 0);
   }
 
   // "Andi: ...", "Yang dibayar Andi: ...", "Belanja: ...". Gives the text that is left, or null.
@@ -203,10 +217,11 @@ class Reader {
       return null;
     }
     const isOneWord = tokens.length === 1 && mayBeName(tokens[0]);
+    const isMerged = isOneWord && this.aliases.has(cleanWord(tokens[0]));
     const isFullName = tokens.length === 2 && tokens.every((token) => mayBeName(token) && /^\p{Lu}/u.test(token));
     const money = hasRest ? findMoney(rest) : [];
     const isBareAmount = money.length === 1 && !/\p{L}/u.test(rest.slice(0, money[0].start));
-    if (isOneWord && !hasRest && this.answers[`joins|${cleanWord(tokens[0])}`] !== "yes") { // "Mbul:" or "Rincian:"?
+    if (isOneWord && !hasRest && !isMerged && this.answers[`joins|${cleanWord(tokens[0])}`] !== "yes") { // "Mbul:" or "Rincian:"?
       this.carry = null;
       this.askJoins(tokens[0], `${label}:`);
       return null;
@@ -226,7 +241,7 @@ class Reader {
 
   // --- lines without an amount ---
 
-  readStatement(text) {
+  readStatement(text, { hasYear = false } = {}) {
     const tokens = split(text);
     if (tokens.length === 0) return;
     if (this.readCount(tokens)) return;
@@ -265,7 +280,7 @@ class Reader {
     const first = cleanWord(tokens[0]);
     if (tokens.length === 1 && mayBeName(tokens[0]) && !this.sender) return this.askJoins(tokens[0].replace(/[^\p{L}]/gu, ""), text);
     if (tokens.length > 1 && mayBeName(tokens[0]) && IS_NOT.test(cleanWord(tokens[1])) && /^bayar/.test(cleanWord(tokens[2] ?? "")) && !/\d/.test(text)) return this.addTogether([tokens[0]]);
-    const matters = /\d/.test(text) || (/(?:^|\s)(?:ikut\p{L}*|tanpa|cuma|kecuali|khusus|buat|untuk|bayar\p{L}*|beli\p{L}*)(?![\p{L}])/iu.test(text) && !STOP_WORDS.has(first) && tokens.length > 1 && !ITEM_WORDS.has(first)) || EXCEPT.test(first)
+    const matters = hasOpenNumber(text, { hasYear }) || (/(?:^|\s)(?:ikut\p{L}*|tanpa|cuma|kecuali|khusus|buat|untuk|bayar\p{L}*|beli\p{L}*)(?![\p{L}])/iu.test(text) && !STOP_WORDS.has(first) && tokens.length > 1 && !ITEM_WORDS.has(first)) || EXCEPT.test(first)
       || (names.length > 0 && tokens.some((token) => ITEM_WORDS.has(cleanWord(token)) || /^(?:cuma|cuman|doang|traktir\p{L}*)$/u.test(cleanWord(token))));
     this.skip(text, matters ? "Belum ikut dihitung." : "", matters);
   }
@@ -285,7 +300,7 @@ class Reader {
     }
     if (names.length === 0 || left.some((token) => JOIN_VERB.test(cleanWord(token)) || IS_NOT.test(cleanWord(token)))) return false;
     this.addTogether(names);
-    if (left.length > 0) this.skip(left.join(" "), "", /\d/.test(left.join(" ")));
+    if (left.length > 0) this.skip(left.join(" "), "", hasOpenNumber(left.join(" ")));
     return true;
   }
 
@@ -315,9 +330,9 @@ class Reader {
   askJoins(name, line) {
     const key = `joins|${name.toLowerCase()}`;
     const answer = this.answers[key];
-    if (answer === "yes") return this.person(name);
+    if (answer === "yes" || this.aliases.has(readName(name)?.key)) return this.person(name);
     if (answer === "no") return this.skip(line, "", false);
-    this.ask({ key, kind: "joins", text: `${readName(name)?.name ?? name} ikut patungan?`, options: YES_NO, line });
+    this.ask({ key, kind: "joins", name, text: `${readName(name)?.name ?? name} ikut patungan?`, options: YES_NO, line });
     return null;
   }
 
@@ -393,7 +408,7 @@ class Reader {
       index++;
       if (!isModifier) continue;
       while (index < tokens.length && /^(?:sama|oleh|dulu|dl)$/.test(cleanWord(tokens[index]))) index++;
-      const { used } = takeNames(tokens.slice(index), this.known);
+      const { used } = takeNames(tokens.slice(index), this.known, { acceptsShort: EXCEPT.test(word) || FOR.test(word) });
       if (used === 0) break;
       index += used;
       end = index;
@@ -410,12 +425,13 @@ class Reader {
     if (PAID_BY.test(first) || EXCEPT.test(first) || (FOR.test(first) && takeNames(tokens.slice(1), this.known).used > 0)) return true;
     if (this.isSending && TO_OR_FROM.test(first) && takeNames(tokens.slice(1), this.known).used > 0) return true;
     const start = JOINERS.has(first) ? 1 : 0;
-    const { names, used } = takeNames(tokens.slice(start), this.known);
+    const isAfterNames = split(previous).some((token) => EXCEPT.test(cleanWord(token)) || FOR.test(cleanWord(token)));
+    const { names, used } = takeNames(tokens.slice(start), this.known, { acceptsShort: isAfterNames });
     if (names.length === 0) return false;
     const rest = tokens.slice(start + used).map(cleanWord).filter((word) => word && !FILLERS.has(word));
     if (rest.length === 0 && names.length === 1 && isLoneName) return true;
     if (/^(?:yang|yg)$/.test(cleanWord(tokens[start + used])) && VERBS.has(cleanWord(tokens[start + used + 1]))) return true;
-    if (rest.length === 0) return split(previous).some((token) => EXCEPT.test(cleanWord(token)) || FOR.test(cleanWord(token)));
+    if (rest.length === 0) return isAfterNames;
     return IS_NOT.test(rest[0]) && /^(?:ikut|ikutan)$/.test(rest[1] ?? "") && rest.length === 2;
   }
 
@@ -474,10 +490,12 @@ class Reader {
     if (PLAN.test(whole)) this.askCounts(expense);
     if (expense.isDropped) return null;
 
-    expense.without = marks.without.map((name) => this.person(name));
-    if (marks.only.length > 0) expense.only = marks.only.map((name) => this.person(name));
+    const isPassing = true;
+    expense.without = marks.without.map((name) => this.person(name, { isPassing }));
+    if (marks.only.length > 0) expense.only = marks.only.map((name) => this.person(name, { isPassing }));
+    for (const keys of [expense.without, expense.only ?? []]) if (keys.length > 1) this.apart.push(keys);
     if ((head.isWithPayer || tail.isWithPayer) && expense.payer) expense.only.push(expense.payer);
-    if (expense.forOne) expense.only = [this.person(expense.forOne)];
+    if (expense.forOne) expense.only = [this.person(expense.forOne, { isPassing })];
     expense.count = marks.count;
     expense.hasMarks = marks.only.length > 0 || marks.without.length > 0;
     expense.isMarkedAfter = tail.only.length > 0 || tail.without.length > 0;
@@ -500,13 +518,13 @@ class Reader {
     for (let index = 0; index < tokens.length;) {
       const word = cleanWord(tokens[index]);
       const next = cleanWord(tokens[index + 1] ?? "");
-      const namesAt = (from, acceptsNew = false) => {
+      const namesAt = (from, acceptsNew = false, acceptsShort = false) => {
         while (from < tokens.length && (cleanWord(tokens[from]) === "" || /^(?:sama|ama|oleh|dulu|dl|dari|pake|pakai|uang|duit|si|by)$/.test(cleanWord(tokens[from])))) from++;
-        const { names, used } = takeNames(tokens.slice(from), this.known, { acceptsNew });
+        const { names, used } = takeNames(tokens.slice(from), this.known, { acceptsNew, acceptsShort });
         return { names, end: from + used };
       };
       if (EXCEPT.test(word)) {
-        const { names, end } = namesAt(index + 1, /^\p{Lu}/u.test(tokens[index + 1] ?? ""));
+        const { names, end } = namesAt(index + 1, /^\p{Lu}/u.test(tokens[index + 1] ?? ""), true);
         if (names.length > 0) {
           found.without.push(...names);
           index = end;
@@ -529,7 +547,7 @@ class Reader {
           index += 2;
           continue;
         }
-        const { names, end } = namesAt(index + 1, /^\p{Lu}/u.test(tokens[index + 1] ?? "") && index + 2 >= tokens.length);
+        const { names, end } = namesAt(index + 1, /^\p{Lu}/u.test(tokens[index + 1] ?? "") && index + 2 >= tokens.length, true);
         if (names.length > 0) {
           found.only.push(...names);
           index = end;
@@ -616,6 +634,7 @@ class Reader {
   unknownPerson(item, origin, carry) {
     const [first, second] = item.split(" ");
     if (!origin && second && mayBeName(first) && ITEM_WORDS.has(cleanWord(second))) return first; // "Memet arang 35rb"
+    if (origin !== "subject" && origin !== "by" && isShortOfKnown(first, this.known) && (!second || ITEM_WORDS.has(cleanWord(second)))) return first; // "Rin 15rb" below "Rina: ..."
     if (!/^\p{L}+$/u.test(item) || !mayBeName(item)) return null;
     if (!origin) return item;
     return origin === "carry" && carry?.kind === "subject" && /^\p{Lu}/u.test(item) ? item : null;
@@ -662,6 +681,7 @@ class Reader {
     }
     if (answer === "skip") {
       expense.isDropped = true;
+      this.forgetPayer(expense);
       this.skip(expense.line, "", false);
       return;
     }
@@ -676,6 +696,17 @@ class Reader {
     }
     options.push({ label: "Bukan harga", value: "skip" });
     this.ask({ key, kind: "amount", text: `Berapa harga ${expense.item ? `“${expense.item}”` : "yang ini"}?`, options, field: "amount", line: this.line });
+  }
+
+  // What is no price has no payer either.
+  forgetPayer({ key }) {
+    for (const [id, question] of this.questions) {
+      const index = question.expenseKeys?.indexOf(key) ?? -1;
+      if (index < 0) continue;
+      question.expenseKeys.splice(index, 1);
+      question.items.splice(index, 1);
+      if (question.items.length === 0) this.questions.delete(id);
+    }
   }
 
   askCounts(expense) {
@@ -695,7 +726,7 @@ class Reader {
   askOnlyFor(expense, inside) {
     const key = `scope|${expense.key}`;
     const answer = this.answers[key];
-    const person = this.person(inside.name);
+    const person = this.person(inside.name, { isPassing: true });
     if (answer === "one") expense.forOne = inside.name;
     if (answer) return;
     const name = this.people.get(person).name;
@@ -726,7 +757,12 @@ class Reader {
     for (const { name, line } of this.mentioned) if (!this.people.has(this.resolve(readName(name).key))) this.askJoins(name, line);
     const payments = this.payments.finish();
     if (this.listKeys) this.together.push(this.listKeys);
+    this.askShort();
     this.askSame();
+    for (const [key, question] of [...this.questions].filter(([, { kind }]) => kind === "short")) { // last: whether Rina is Rini comes first
+      this.questions.delete(key);
+      this.questions.set(key, question);
+    }
     const people = [...this.people.values()].map((person) => ({
       key: person.key, name: this.displayName(person), isAdded: Boolean(person.isAdded),
     }));
@@ -740,6 +776,7 @@ class Reader {
       if (question.kind === "payer") return this.writePayerQuestion(question, people);
       return question.kind === "from" || question.kind === "to" ? this.payments.writeQuestion(question, people) : question;
     });
+    this.readIgnored();
     return {
       people, questions, payments, unread: this.unread,
       isComplete: questions.length === 0 && !this.unread.some(({ matters }) => matters) && payments.every(({ isCounted, isSame }) => isCounted || isSame),
@@ -774,15 +811,60 @@ class Reader {
       options: [{ label: `Semua, ${keys.length} orang`, value: "all" }], line: expense.line });
   }
 
+  isAnswered = (a, b) => Boolean(this.answers[`same|${a}|${b}`] ?? this.answers[`same|${b}|${a}`]);
+
+  // "Rin", with a Rina and a Rini in the note: one question for all of them. The
+  // answer is kept per pair, so a Rinto who comes later is asked about alone.
+  askShort() {
+    this.shortPairs = new Set();
+    const people = [...this.people.values()].filter(({ isUnnamed, isSecond }) => !isUnnamed && !isSecond);
+    const senders = [...this.senders.keys()].map((sender) => this.resolve(readName(sender)?.key ?? ""));
+    const apart = [...this.together, ...this.apart, ...this.payments.pairs(), senders];
+    const findLong = (short, isIntroduced) => people.filter(({ key: long }) => isWorthAsking(short, long, isIntroduced)
+      && !this.isAnswered(short, long)
+      && !apart.some((keys) => keys.includes(short) && keys.includes(long)));
+    const ask = (short, name, line, candidates) => {
+      const decide = (chosen) => Object.fromEntries(candidates.map(({ key }) => [`same|${key}|${short}`, key === chosen ? "yes" : "no"]));
+      const names = candidates.map((person) => this.displayName(person));
+      this.ask({ key: `short|${short}`, kind: "short", line, text: `${name} itu ${names.join(", ")}${names.length > 1 ? "," : ""} atau orang lain?`,
+        options: [...candidates.map(({ key }, index) => ({ label: names[index], value: key, answers: decide(key) })), { label: "Orang lain", value: "", answers: decide(null) }] });
+      for (const { key } of candidates) this.shortPairs.add(pairOf(short, key));
+    };
+    for (const [id, { kind, name, line }] of this.questions) { // "Rin ikut patungan?" comes after who Rin is
+      const short = kind === "joins" && readName(name)?.key;
+      const candidates = short ? findLong(short, false) : [];
+      if (candidates.length === 0) continue;
+      this.questions.delete(id);
+      ask(short, readName(name).name, line, candidates);
+    }
+    for (const person of people) {
+      const candidates = findLong(person.key, person.isIntroduced);
+      const isAskedAsSame = candidates.length === 1 && areAlike(person.key, candidates[0].key); // "Rina dan Rinaa orang yang sama?"
+      if (candidates.length > 0 && !isAskedAsSame) ask(person.key, this.displayName(person), person.line, candidates);
+    }
+  }
+
+  // A tap on "Abaikan" is for this line with this reason.
+  readIgnored() {
+    const counts = new Map();
+    for (const part of this.unread) {
+      const id = `ignore|${part.text}|${part.reason}`;
+      counts.set(id, (counts.get(id) ?? 0) + 1);
+      part.key = `${id}|${counts.get(id)}`;
+      if (part.matters && this.answers[part.key] === "yes") Object.assign(part, { matters: false, reason: "Kamu abaikan." });
+    }
+  }
+
   askSame() {
     const list = [...this.people.values()].filter(({ isUnnamed }) => !isUnnamed);
     list.forEach((first, index) => {
       for (const second of list.slice(index + 1)) {
         const isTitled = second.key === `${second.title} ${first.key}`;
         if (!isTitled && !areAlike(first.key, second.key)) continue;
+        if (this.shortPairs.has(pairOf(first.key, second.key))) continue;
         if (this.together.some((keys) => keys.includes(first.key) && keys.includes(second.key))) continue;
         const key = `same|${first.key}|${second.key}`;
-        if (this.answers[key]) continue;
+        if (this.isAnswered(first.key, second.key)) continue;
         const nameOf = (person, other) => (person.title && (isTitled || !person.hasBare) ? `${capital(person.title)} ${person.name}` : person.name) || other;
         this.ask({ key, kind: "same", text: `${nameOf(first)} dan ${nameOf(second)} orang yang sama?`, options: [{ label: "Ya, sama", value: "yes" }, { label: "Beda orang", value: "no" }] });
       }
@@ -814,6 +896,7 @@ class Reader {
   }
 }
 
+const pairOf = (a, b) => [a, b].sort().join("|");
 const YES_NO = [{ label: "Ya, ikut", value: "yes" }, { label: "Tidak", value: "no" }];
 const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 

@@ -46,9 +46,9 @@ Pesan yang disalin dari WhatsApp juga bisa. Yang mengirim pesan dianggap yang ba
 
 ## Yang sering ditanya
 
-**Kalau salah baca?** Yang meragukan ditanyakan, tidak ditebak. Yang tidak kebaca ditunjukkan. Tetap cek sebelum dikirim, ya.
+**Kalau salah baca?** Yang meragukan ditanyakan, tidak ditebak. Yang tidak kebaca ditunjukkan, dan bisa kamu abaikan kalau memang bukan belanja. Tetap cek sebelum dikirim, ya.
 
-**Rina dan Rini?** Dianggap dua orang, lalu kamu ditanya. `Kak Andi` dan `andi` langsung dianggap satu orang.
+**Rina dan Rini?** Dianggap dua orang, lalu kamu ditanya. Kalau ada yang menulis `Rin` saja, kamu ditanya itu Rina, Rini, atau orang lain. `Kak Andi` dan `andi` langsung dianggap satu orang.
 
 **Ada yang sudah transfer duluan?** Ketuk **Sudah ditransfer** di barisnya, atau tulis `Dodi udah transfer Andi 50rb`. Kalau kelebihan, kelihatan siapa yang harus mengembalikan. Kalau penerimanya tidak ditulis, kamu ditanya.
 

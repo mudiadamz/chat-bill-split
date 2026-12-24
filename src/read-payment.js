@@ -1,6 +1,6 @@
 // Is this piece of a line money that one friend sent to another? Pure: words in,
 // who sent it to whom out. What stays open is asked by the reader, never guessed.
-import { cleanWord, isFiller, isKnownWord, mayBeName, split, takeNames } from "./names.js";
+import { cleanWord, isFiller, isKnownWord, isShortOfKnown, mayBeName, split, takeNames } from "./names.js";
 import { ITEM_WORDS, JOINERS, ME, TITLES } from "./words.js";
 
 const SEND = /^(?:tf|trf|trfin|trsfr|trnsfr|transfr|setor|nyetor|tfin|ngetf|transfer|transferin|tranfer|trasfer|transper|tranfser|nransfer|mentransfer|balikin|mbalikin|balikkan|ngebalikin|kembaliin|kembalikan|ngembaliin|mengembalikan)$/;
@@ -161,7 +161,7 @@ function findPeople(tokens, words, { at, kind, known }) {
     const marker = markerBefore(words, index);
     const [raw] = takeNames(tokens.slice(index), known).names;
     let length = raw ? raw.split(" ").length : 0;
-    if (!length && mayBeNickname(tokens[index]) && isNicknamePlace(tokens, words, index, { at, kind, marker })) length = 1;
+    if (!length && mayBeNickname(tokens[index]) && isNicknamePlace(tokens, words, index, { at, kind, marker, known })) length = 1;
     if (!length) {
       index++;
       continue;
@@ -186,11 +186,12 @@ function markerBefore(words, index) {
 }
 
 // A nickname nobody has a list of: in front of the verb, or where only a person can stand.
-function isNicknamePlace(tokens, words, index, { at, kind, marker }) {
+function isNicknamePlace(tokens, words, index, { at, kind, marker, known }) {
   if (kind === null) return false;
-  const isWritten = /^\p{Lu}/u.test(tokens[index]);
+  const isShort = isShortOfKnown(tokens[index], known);
+  const isWritten = /^\p{Lu}/u.test(tokens[index]) || isShort;
   if (TO.test(marker) || FROM.test(marker)) return kind !== "give" || isWritten;
-  if (index < at) return words.slice(0, index).every((word) => !word || DONE.test(word)) && words.slice(index + 1, at).every((word) => !word || isFiller(word) || DONE.test(word) || NOT_YET.test(word));
+  if (index < at) return words.slice(0, index).every((word) => !word || DONE.test(word) || (isShort && word === MONEY)) && words.slice(index + 1, at).every((word) => !word || isFiller(word) || DONE.test(word) || NOT_YET.test(word));
   return kind === "send" && isWritten && isRightBehind(words, at, index);
 }
 

@@ -1,6 +1,6 @@
 {
   "name": "chat-bill-split",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Paste who paid for what the way it is written in the chat, get the few transfers that settle it. Static page, no dependencies.",
   "private": true,
   "type": "module",

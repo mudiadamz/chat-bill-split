@@ -12,11 +12,13 @@ What exists already, read on 24 Dec 2026: https://github.com/Weinssy/split-bill-
 
 ## Status
 
-v0.2.0, 2026-12-24. Live at https://siapa-bayar-siapa.vercel.app since that day. Checked there in headless Chrome at 360 and 320 px: the example, one transfer ticked, an own note with a payment in it, the text and the picture. No console error, no sideways scroll, no request to another host.
+v0.2.1, 2026-12-24. Goes live at https://siapa-bayar-siapa.vercel.app; the check there is written here afterwards.
 
-New in v0.2.0: money already sent between friends is counted, from the note and from a tap.
+New in v0.2.1: a shortened name is asked about, and "bakar2", dates and years no longer make a right result "belum lengkap". Both were met by somebody trying the page.
 
-Tested with `node --test` (267 tests) and headless Chrome at 360 and 320 px on a local server: everything from v0.1.0, and ticking one, undo, ticking all, reload, clear and its undo, a person who leaves the note, an emptied box, "udah tf" in the note, a missing receiver, too much sent, rounding, 14 long names, the text and the picture. No sideways scroll, no console error, no request to another host. 5,067 notes with ordinary expenses (67 typed by hand, 5,000 made up) were read by v0.1.0 and v0.2.0: one differed, "Andi bayar Budi 50rb", on purpose. About 90 notes with transfers were typed by hand.
+Tested with `node --test` (345 tests) and headless Chrome at 360 and 320 px on a local server: both notes that went wrong, through the questions to the result, the text and the picture, each answer after a reload, "Abaikan", long names in the question buttons, and at 360 px everything about payments from v0.2.0. No sideways scroll, no console error, no request to another host.
+
+Compared with v0.2.0: 9,000 made-up notes and 319 lines from the tests gave the same. Of 3,000 made-up notes with similar names, chatter and payments, 16 differed: all of them now ask whether Andi is Andika, Ani is Anita or Nur is Nurul, where the short name was only mentioned in passing. Of 167 typed by hand, two differed: a title with "bakar2", and "Budi: udh ya ndi 100rb", which is asked now.
 
 The example is never kept after a reload, so neither are ticks on it. Ticks on an own note are.
 
@@ -26,6 +28,10 @@ The example is never kept after a reload, so neither are ticks on it. Ticks on a
 
 - Reads names with a colon, "beli", "bayar", "dibayar", copied WhatsApp messages (sender pays unless the text names another), headings with lines under them, bare names, "Yang ikut: ...", "belum bayar", "tanpa Rina", "Rina ga ikut minuman", "buat Andi sama Budi".
 - Whatever is not certain is asked, three questions at a time. What was not read is shown; when it could change the result, the page, the text and the picture say that it is not complete.
+- "Rin" with a Rina and a Rini in the note: "Rin itu Rina, Rini, atau orang lain?", one question with a button for each. Also "Ndi" for Andi, and in a payment, "Yang ikut: ..." and "buat Rin sama Dewi". Who sent money to Rina is not Rina, so she is no candidate then. Two senders in one copied chat are two people.
+- Andi and Andika, two ordinary first names, are asked about only when Andi is just mentioned in passing (in a payment, "buat Andi", "tanpa Andi"). Ani and Rani are not asked about.
+- "bakar2", "semua2nya", "31 Des", "31/12", "tgl 31" and "tahun baru 2027" are chat. A year without such a word is chat only beside an occasion ("Liburan Bali 2027") and when nobody is named. 2000 and 2050 are always asked about, as somebody may have paid that.
+- "Abaikan" on a line that was not read, for that line with that reason.
 - Total, share, transfers, "dapat balik", "kurang", "Sudah pas". Every expense has its payer and sharers as chips.
 - "Dodi udah transfer Andi 50rb" and its many forms, also in copied messages and in lists under "Yang udah transfer:". Never an expense: total and shares stay. "mau", "nanti", "belum" and "tolong transfer" are not payments. Without "udah" it is asked, and so are a missing person and an unclear direction. Without an amount it is shown.
 - "Sudah ditransfer" on every transfer, with "Batalkan". Too much sent is owed back. A payment of somebody who left the note is listed as not counted.
@@ -38,8 +44,12 @@ The example is never kept after a reload, so neither are ticks on it. Ticks on a
 
 - Not tried on a real phone: the share sheet, the keyboard and saving a picture inside other apps' browsers. Nobody outside has tried it yet.
 - Debts ("Dodi utang Andi 50rb") and discounts are shown, not counted.
-- "Budi sama Dodi udah tf Andi 100rb" is shown, not counted: each, or together? "Budi: udh ya ndi 100rb", without a word for sending, is still read as an expense.
+- "Budi sama Dodi udah tf Andi 100rb" is shown, not counted: each, or together? "Budi: udh ya ndi 100rb", without a word for sending, is asked about as an expense.
 - "Budi udah bayar makan ke Andi 100rb" is shown, not counted: a purchase or a repayment.
+- "Lia" for Amelia, "Ita" for Anita: two ordinary names of which one ends in the other are taken as two people without a question.
+- "Rin ga ikut ayam", when Rin is written nowhere else, is shown as not counted, not asked.
+- "Mbul 15rb" below "Rina: pizza 210rb", with a nickname nobody else in the note resembles, is read as something Rina bought. This was so before.
+- Times and house numbers ("jam 7 kumpul") are still shown as not counted. "Abaikan" takes them away.
 - A tick is always for the whole amount of the row. A part has to be written in the note.
 - In "Yang ikut: ...", an unlisted first and last name are read as two people ("Muhammad Rizky"). This was so before.
 - The picture lists at most 12 sent transfers, then "dan 3 transfer lagi".
@@ -58,6 +68,8 @@ The example is never kept after a reload, so neither are ticks on it. Ticks on a
 
 - `src/chat-receipt/` holds `amounts`, `number-words`, `wrap-text` and `dom`, copied unchanged from `daily-stock-recap/src/chat-receipt`, which has them from the chat-receipt project (commit `edfec9f`). Nothing in them is edited here.
 - `money.js` finds the amounts, `names.js` the names, `read-notes.js` reads the note, `settle.js` counts, `summary.js` makes the text. None of them knows the page.
+- `plain-numbers.js` knows which numbers are no price: dates, years, "bakar2".
+- Who "Rin" is, is kept per pair (`same|rini|rin`: yes, `same|rina|rin`: no), like the answer about Rina and Rini. So a Rinto who comes later is asked about alone.
 - `read-payment.js` decides whether a piece of a line is money between friends, and in which direction. `payments.js` keeps those pieces, asks what is open and compares them with the ticks. `read-notes.js` asks it before it looks for an expense.
 - A tick is `{ id, from, to, fromName, toName, amount, rounding, seen }` in `sent`, beside the note. v0.1.0 did not have `sent`; its notes still load.
 - `settle.js` takes payments off one by one. One that fits a transfer only makes that row smaller, so what the others were told stays true. Only a payment that does not fit makes it settle again.
@@ -78,6 +90,7 @@ A payment in the note of exactly the rounded amount counts the same way while ro
 
 ## The mistakes
 
+- v0.2.0: "Rin: gelas 15rb" beside Rina and Rini became a sixth person without a question, because names under four letters were never compared. Every share was wrong and nothing said so.
 - v0.2.0: the page broke as soon as everything was sent, because a value was used before it was set. All 267 tests were green; the check in Chrome found it. The tests do not run `app.js`.
 - v0.2.0, but older: the first tap after typing a new note was lost, because leaving the box drew the page again under the finger. Leaving the box no longer draws the result.
 - v0.2.0: "Budi tf parkir 35rb tanpa Dodi" had become a payment to Dodi. Comparing with v0.1.0 found it.

@@ -37,11 +37,30 @@ export const mayBeName = (raw) => {
   return /^\p{L}{2,14}$/u.test(word) && !isKnownWord(word) && !TITLES.has(word);
 };
 
+/** "Rin" for "Rina", "Ndi" for "Andi", "Rizky" for "Muhammad Rizky". Both are keys. */
+export function isShortOf(short, long) {
+  if (short.length < 2 || short.includes(" ") || short === long) return false;
+  return long.split(" ").some((word) => word.startsWith(short) || word.endsWith(short));
+}
+
+/**
+ * Whether to ask if `short` is `long`. Ani and Rani are simply two names. Andi and
+ * Andika mostly are, so that is asked only when Andi is not in the note on his own.
+ */
+export function isWorthAsking(short, long, isIntroduced) {
+  if (!isShortOf(short, long)) return false;
+  if (!COMMON_NAMES.has(short) || long.includes(" ")) return true;
+  return long.startsWith(short) && !(isIntroduced && COMMON_NAMES.has(long));
+}
+
+export const isShortOfKnown = (raw, known) => mayBeName(raw) && [...known].some((key) => isShortOf(cleanWord(raw), key));
+
 /**
  * The names at the start of `tokens`: { names, used }. `known` holds the keys of
- * people found so far. Joiners between names are taken along.
+ * people found so far. Joiners between names are taken along. `acceptsShort`
+ * is for places where a name is likely: "buat Rin sama Dewi" when there is a Rina.
  */
-export function takeNames(tokens, known, { acceptsNew = false } = {}) {
+export function takeNames(tokens, known, { acceptsNew = false, acceptsShort = false } = {}) {
   const names = [];
   let used = 0;
   let index = 0;
@@ -51,7 +70,7 @@ export function takeNames(tokens, known, { acceptsNew = false } = {}) {
       index++;
       continue;
     }
-    const length = nameLength(tokens, index, known, acceptsNew);
+    const length = nameLength(tokens, index, known, acceptsNew || (acceptsShort && isShortOfKnown(tokens[index], known)));
     if (length === 0) break;
     names.push(tokens.slice(index, index + length).join(" "));
     index += length;

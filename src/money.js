@@ -3,6 +3,7 @@
 // "35.000" or "180000" is an amount too.
 import { findAmounts } from "./chat-receipt/amounts.js";
 import { digitsForWords } from "./chat-receipt/number-words.js";
+import { hideDates } from "./plain-numbers.js";
 
 const HAS_BIG_WORD = /(?:^|[^\p{L}])(?:ribu|juta|ratus|puluh|seribu|sejuta|sepuluh|seratus)(?![\p{L}])/iu;
 const BARE = /(^|[^\p{L}\p{N}.,/:@#+-])([0-9][0-9.,]*)(?![\p{L}\p{N}/:%]|[-+][0-9])/gu;
@@ -13,10 +14,12 @@ export const withDigits = (line) => (HAS_BIG_WORD.test(line) ? digitsForWords(li
 /** [{ start, end, value, options }]. value is null when a person has to say it. */
 export function findMoney(text) {
   const found = findAmounts(text).map(readChecked).map((amount) => withRange(text, amount));
+  const withoutDates = hideDates(text);
   for (const match of text.matchAll(BARE)) {
     const start = match.index + match[1].length;
     const raw = match[2].replace(/[.,]+$/, "");
     const end = start + raw.length;
+    if (withoutDates[start] === "\0") continue;
     if (found.some((other) => start < other.end && other.start < end)) continue;
     const bare = readBare(raw, text.slice(end), text.slice(0, start));
     if (bare) found.push({ start, end, ...bare });

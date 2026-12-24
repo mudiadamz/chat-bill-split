@@ -61,3 +61,9 @@ export function saveNotes(storage, notes) {
     return false;
   }
 }
+
+/** An option can settle more than one question: "Rin is Rini" also says that Rin is not Rina. */
+export function addAnswer(answers, { key, options }, value) {
+  const option = options.find((other) => other.value === value);
+  return { ...answers, ...(option?.answers ?? { [key]: value }) };
+}
