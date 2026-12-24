@@ -4,5 +4,4 @@ node_modules/
 
 # the link to the Vercel project of the live demo
 .vercel
-
-.vercel
+.env*

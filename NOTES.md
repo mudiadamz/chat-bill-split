@@ -12,7 +12,7 @@ What exists already, read on 24 Dec 2026: https://github.com/Weinssy/split-bill-
 
 ## Status
 
-v0.2.0, 2026-12-24. Finished and tested on a local server. Not yet checked on the live address, which is the planned https://siapa-bayar-siapa.vercel.app.
+v0.2.0, 2026-12-24. Live at https://siapa-bayar-siapa.vercel.app since that day. Checked there in headless Chrome at 360 and 320 px: the example, one transfer ticked, an own note with a payment in it, the text and the picture. No console error, no sideways scroll, no request to another host.
 
 New in v0.2.0: money already sent between friends is counted, from the note and from a tap.
 
