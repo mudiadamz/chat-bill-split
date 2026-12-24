@@ -102,3 +102,7 @@ Catatan pengerjaan, keputusan tersulit, dan kesalahannya ada di [NOTES.md](NOTES
 ## English summary
 
 A static page for friends in Indonesia who shared costs. Paste who paid for what, the way it is written in the chat, and get the few transfers that settle it, plus a message and a picture for the group. Anything that can mean two things is asked, never guessed. Vanilla JavaScript, no dependencies, no build step, no requests to other hosts. MIT licence.
+
+## Pembuatnya
+
+Dibuat oleh [Adam Mudianto](https://mudiadamz.github.io/speaking/), developer lead. Membuat software sejak 2015. Ada yang mau ditanyakan? Sapa saja di [Threads @adm.uiux](https://www.threads.com/@adm.uiux).
