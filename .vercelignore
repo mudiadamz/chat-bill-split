@@ -1,0 +1,12 @@
+tests
+NOTES.md
+README.md
+package.json
+.work
+LICENSE
+.nojekyll
+.gitattributes
+docs/*
+!docs/og.png
+!docs/icon-64.png
+!docs/icon-180.png

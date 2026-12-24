@@ -1,0 +1,34 @@
+{
+  "url": "https://siapa-bayar-siapa.vercel.app/",
+  "back": "#ff7452",
+  "ink": "#321538",
+  "steps": [
+    {
+      "say": "Habis bakar-bakar. Siapa utang ke siapa?",
+      "secs": 1.4
+    },
+    {
+      "say": "1. Ketik seperti di chat",
+      "type": [
+        "#notes",
+        "Yang ikut: Andi, Budi, Sari, Dodi, Rina\nAndi: ayam 125rb, arang 35rb\nBudi minuman 80rb tanpa Rina\nSari bayar jagung 140rb"
+      ],
+      "secs": 0.8
+    },
+    {
+      "say": "2. Langsung ketahuan siapa transfer ke siapa",
+      "show": "#transfers-title",
+      "secs": 2.0
+    },
+    {
+      "say": "3. Ada yang tidak ikut? Ketuk namanya",
+      "show": "#expenses-title",
+      "secs": 1.4
+    },
+    {
+      "say": "4. Tinggal kirim ke grup",
+      "show": "#send-title",
+      "secs": 2.2
+    }
+  ]
+}

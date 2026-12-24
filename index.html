@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- connect-src 'none': the browser itself blocks sending what is typed here. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Siapa Bayar Siapa: tempel catatan patungan, langsung beres</title>
+  <meta name="description" content="Tempel catatan patungan, langsung ketahuan siapa transfer ke siapa. Pesannya siap dikirim ke grup. Gratis, tanpa daftar, dan catatanmu tidak dikirim ke mana pun.">
+  <meta name="theme-color" content="#ff7452">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="id_ID">
+  <meta property="og:site_name" content="Siapa Bayar Siapa">
+  <meta property="og:title" content="Siapa Bayar Siapa: tempel catatan patungan, langsung beres">
+  <meta property="og:description" content="Tempel catatan patungan, langsung ketahuan siapa transfer ke siapa. Gratis, tanpa daftar.">
+  <meta property="og:url" content="https://siapa-bayar-siapa.vercel.app/">
+  <meta property="og:image" content="https://siapa-bayar-siapa.vercel.app/docs/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Catatan patungan di chat, di sebelahnya hasilnya: Dodi transfer Rp 80.000 ke Andi, Rina transfer Rp 60.000 ke Sari">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Siapa Bayar Siapa: tempel catatan patungan, langsung beres">
+  <meta name="twitter:description" content="Tempel catatan patungan, langsung ketahuan siapa transfer ke siapa. Gratis, tanpa daftar.">
+  <meta name="twitter:image" content="https://siapa-bayar-siapa.vercel.app/docs/og.png">
+  <link rel="canonical" href="https://siapa-bayar-siapa.vercel.app/">
+  <link rel="icon" type="image/png" sizes="64x64" href="./docs/icon-64.png">
+  <link rel="apple-touch-icon" href="./docs/icon-180.png">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./src/app.js"></script>
+</head>
+<body>
+  <main>
+    <section class="top">
+      <div class="inner">
+        <div class="brand-row">
+          <p class="brand">Siapa Bayar Siapa</p>
+          <button type="button" id="clear-all" class="quiet" hidden>Kosongkan</button>
+        </div>
+        <h1>Tempel catatan patungan, langsung ketahuan siapa transfer ke siapa.</h1>
+        <p id="notice" class="notice" role="status" hidden><span id="notice-text"></span> <button type="button" id="undo" class="quiet" hidden>Batalkan</button></p>
+        <label for="notes" class="notes-label">Siapa bayar apa?</label>
+        <textarea id="notes" rows="5" autocomplete="off" autocapitalize="sentences" spellcheck="false" placeholder="Andi: ayam 180rb, arang 35rb&#10;Budi beli minuman 90rb&#10;Yang ikut: Andi, Budi, Dodi"></textarea>
+        <div id="start">
+          <button type="button" id="try-example" class="button wide">Coba contoh</button>
+          <p class="hint">Ketik seperti di chat, atau tempel pesan dari WhatsApp. Yang belum bayar cukup ditulis namanya.</p>
+          <p class="privacy">Catatan ini tidak dikirim ke mana pun. Semuanya tersimpan di HP ini sampai kamu ketuk Kosongkan.</p>
+          <noscript><p class="privacy">Halaman ini belum bisa jalan di sini. Coba buka lewat aplikasi internet yang lain, ya.</p></noscript>
+        </div>
+      </div>
+    </section>
+
+    <div id="result" class="inner result" hidden>
+      <section id="questions" class="questions" aria-labelledby="questions-title" hidden>
+        <h2 id="questions-title">Ditanya dulu</h2>
+        <ul id="question-list"></ul>
+        <p id="questions-more" class="small"></p>
+      </section>
+
+      <section aria-labelledby="transfers-title">
+        <div class="total-row">
+          <h2 id="transfers-title">Tinggal transfer</h2>
+          <p class="total"><strong id="total"></strong> <span id="total-people"></span></p>
+        </div>
+        <p id="incomplete" class="warning" hidden></p>
+        <ul id="transfers" class="tickets"></ul>
+        <p id="sent-status" class="offscreen" role="status"></p>
+        <div id="sent" class="sent" hidden>
+          <h3>Sudah ditransfer</h3>
+          <ul id="sent-list"></ul>
+        </div>
+        <div class="round">
+          <button type="button" id="round" class="button small-button" aria-pressed="false">Bulatkan ke 500</button>
+          <p id="round-note" class="small" role="status"></p>
+        </div>
+      </section>
+
+      <section id="unread" class="unread" aria-labelledby="unread-title" hidden>
+        <h2 id="unread-title">Belum dihitung</h2>
+        <ul id="unread-list"></ul>
+      </section>
+      <details id="chatter" class="chatter" hidden>
+        <summary>Tulisan lain yang tidak dihitung (<span id="chatter-count"></span>)</summary>
+        <ul id="chatter-list"></ul>
+      </details>
+
+      <section aria-labelledby="people-title">
+        <h2 id="people-title">Tiap orang</h2>
+        <ul id="people" class="people"></ul>
+        <form id="add-person" class="add-person">
+          <label for="new-person" class="offscreen">Nama orang yang ikut</label>
+          <input id="new-person" type="text" maxlength="24" autocomplete="off" placeholder="Nama yang belum ada">
+          <button type="submit" class="button small-button">+ orang</button>
+        </form>
+      </section>
+
+      <section aria-labelledby="expenses-title">
+        <h2 id="expenses-title">Yang dibayar</h2>
+        <p class="small">Ada yang tidak ikut makan atau minum? Ketuk namanya.</p>
+        <ul id="expenses" class="expenses"></ul>
+        <button type="button" id="reset-answers" class="quiet" hidden>Tanya lagi yang sudah kujawab</button>
+      </section>
+
+      <section id="send-box" aria-labelledby="send-title">
+        <h2 id="send-title">Kirim ke grup</h2>
+        <div id="bubble" class="bubble"></div>
+        <label class="tick"><input type="checkbox" id="has-address" checked> <span>Sertakan baris “Dihitung di …”</span></label>
+        <button type="button" id="send" class="button main wide">Kirim ke grup</button>
+        <div class="three">
+          <button type="button" id="copy" class="button">Salin teks</button>
+          <button type="button" id="send-picture" class="button">Kirim gambar</button>
+          <button type="button" id="save-picture" class="button">Simpan gambar</button>
+        </div>
+        <p id="message" class="message" role="status"></p>
+        <img id="saved" class="saved" alt="Gambar hasil patungan yang bisa disimpan" hidden>
+        <p class="privacy">Catatan ini tidak dikirim ke mana pun, kecuali kamu sendiri yang mengirimnya.</p>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
