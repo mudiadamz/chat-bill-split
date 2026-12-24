@@ -64,12 +64,6 @@ Pesan yang disalin dari WhatsApp juga bisa. Yang mengirim pesan dianggap yang ba
 
 **Ganti HP, catatannya ikut?** Tidak, karena hanya tersimpan di HP itu.
 
-## Mau dibuatkan yang seperti ini untuk usaha Anda?
-
-Misalnya pesanan dari chat yang langsung tercatat, atau tagihan yang terkirim sendiri. Saya bisa bantu buatkan.
-
-**[Lihat jasa otomatisasinya](https://admuiux.com/checkout/jasa-automation)**
-
 ---
 
 ## Buat developer
