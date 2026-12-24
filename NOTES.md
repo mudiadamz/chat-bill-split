@@ -12,7 +12,7 @@ What exists already, read on 24 Dec 2026: https://github.com/Weinssy/split-bill-
 
 ## Status
 
-v0.2.1, 2026-12-24. Goes live at https://siapa-bayar-siapa.vercel.app; the check there is written here afterwards.
+v0.2.1, 2026-12-24. Live at https://siapa-bayar-siapa.vercel.app since that day. Checked there in headless Chrome at 360 and 320 px: both notes that went wrong, the questions, the result, the text, the picture and a reload. No console error, no sideways scroll, no request to another host.
 
 New in v0.2.1: a shortened name is asked about, and "bakar2", dates and years no longer make a right result "belum lengkap". Both were met by somebody trying the page.
 
@@ -22,7 +22,7 @@ Compared with v0.2.0: 9,000 made-up notes and 319 lines from the tests gave the 
 
 The example is never kept after a reload, so neither are ticks on it. Ticks on an own note are.
 
-`docs/demo.gif` was filmed again on the local server, because the transfer rows have a button now. It was not filmed on the live address. The steps are in `docs/demo-steps.json`.
+`docs/demo.gif` and `docs/demo.mp4` were filmed on the live address with v0.2.1. They came out the same as before, byte for byte, because nothing in the film changed. The steps are in `docs/demo-steps.json`.
 
 ## Done
 
