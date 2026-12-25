@@ -12,7 +12,7 @@ What exists already, read on 24 Dec 2026: https://github.com/Weinssy/split-bill-
 
 ## Status
 
-v0.2.1, 2026-12-24. Live at https://siapa-bayar-siapa.vercel.app since that day. Checked there in headless Chrome at 360 and 320 px: both notes that went wrong, the questions, the result, the text, the picture and a reload. No console error, no sideways scroll, no request to another host.
+v0.2.1, 2026-12-24. Live since that day, and at https://siapa-bayar-siapa.admuiux.com since 2026-12-25. Checked on the first address in headless Chrome at 360 and 320 px: both notes that went wrong, the questions, the result, the text, the picture and a reload. No console error, no sideways scroll, no request to another host.
 
 New in v0.2.1: a shortened name is asked about, and "bakar2", dates and years no longer make a right result "belum lengkap". Both were met by somebody trying the page.
 
@@ -63,6 +63,8 @@ The example is never kept after a reload, so neither are ticks on it. Ticks on a
 ## Where the address is
 
 `src/address.js` (the text and the picture), the tags in the head of `index.html`, `README.md` and `docs/demo-steps.json`. A test checks that they agree. After publishing, also the repository's homepage. The film shows only the page, but the text in its last step names the address.
+
+The first address, https://siapa-bayar-siapa.vercel.app, stays online without a redirect: a note is kept in the browser under the address it was typed at, so whoever started there finds it only there. Both show the same Vercel project, and a push to `main` updates both.
 
 ## How it is put together
 

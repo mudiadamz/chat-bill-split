@@ -60,7 +60,7 @@ test("language, description and icons are there", () => {
 });
 
 test("a shared link shows what the page does, with a picture of the right size", () => {
-  const live = "https://siapa-bayar-siapa.vercel.app/";
+  const live = "https://siapa-bayar-siapa.admuiux.com/";
   const tag = (name) => html.match(new RegExp(`<meta (?:property|name)="${name}" content="([^"]+)"`))?.[1];
   assert.equal(tag("og:url"), live);
   assert.match(html, new RegExp(`<link rel="canonical" href="${live}">`));
@@ -75,11 +75,11 @@ test("a shared link shows what the page does, with a picture of the right size",
 
 test("the address is the same everywhere it is written", () => {
   for (const path of ["index.html", "README.md", "docs/demo-steps.json"]) {
-    const found = [...read(path).matchAll(/[\w-]+\.vercel\.app/g)].map(([address]) => address);
+    const found = [...read(path).matchAll(/[\w-]+\.(?:vercel\.app|admuiux\.com)/g)].map(([address]) => address);
     assert.ok(found.length > 0, path);
     for (const address of found) assert.equal(address, ADDRESS, path);
   }
-  for (const [name, code] of own) if (!name.endsWith("address.js")) assert.doesNotMatch(code, /vercel\.app/, name);
+  for (const [name, code] of own) if (!name.endsWith("address.js")) assert.doesNotMatch(code, /[\w-]+\.(?:vercel\.app|admuiux\.com)/, name);
 });
 
 test("every field has a label, every button a type", () => {

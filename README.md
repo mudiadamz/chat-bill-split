@@ -3,10 +3,10 @@
 **Tempel catatan patungan, langsung ketahuan siapa transfer ke siapa.**
 
 <p align="center">
-  <a href="https://siapa-bayar-siapa.vercel.app"><img src="docs/demo.gif" width="340" alt="Video: catatan patungan diketik seperti di chat, muncul Dodi transfer Rp 80.000 ke Andi dan Rina transfer Rp 60.000 ke Sari, lalu pesannya siap dikirim ke grup"></a>
+  <a href="https://siapa-bayar-siapa.admuiux.com"><img src="docs/demo.gif" width="340" alt="Video: catatan patungan diketik seperti di chat, muncul Dodi transfer Rp 80.000 ke Andi dan Rina transfer Rp 60.000 ke Sari, lalu pesannya siap dikirim ke grup"></a>
 </p>
 
-<h3 align="center"><a href="https://siapa-bayar-siapa.vercel.app">Coba sekarang, gratis</a></h3>
+<h3 align="center"><a href="https://siapa-bayar-siapa.admuiux.com">Coba sekarang, gratis</a></h3>
 <p align="center">Langsung jalan di HP. Tanpa daftar, tanpa pasang aplikasi.</p>
 
 ## Pernah begini?
