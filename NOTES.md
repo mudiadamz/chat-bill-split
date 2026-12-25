@@ -22,7 +22,7 @@ Compared with v0.2.0: 9,000 made-up notes and 319 lines from the tests gave the 
 
 The example is never kept after a reload, so neither are ticks on it. Ticks on an own note are.
 
-`docs/demo.gif` and `docs/demo.mp4` were filmed on the live address with v0.2.1. They came out the same as before, byte for byte, because nothing in the film changed. The steps are in `docs/demo-steps.json`.
+`docs/demo.gif` and `docs/demo.mp4` were filmed again on 2026-12-25 at https://siapa-bayar-siapa.admuiux.com, because the first ones ended on the old address. The steps are in `docs/demo-steps.json`. `docs/picture.png` is what "Simpan gambar" saved there from the app's own example.
 
 ## Done
 
