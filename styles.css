@@ -132,3 +132,11 @@ h3 { margin: 0; font-size: 1rem; letter-spacing: -.01em; }
 
 /* ---- Who made it ---- */
 .maker { padding: 1.1rem 1rem 1.3rem; font-size: .92rem; text-align: center; }
+
+/* ---- How it works: only before the first note ---- */
+.guide { padding-top: 1.9rem; }
+.guide h2 { font-size: 1.1rem; }
+.guide ol { margin: .6rem 0 0; padding-left: 1.3rem; }
+.guide li { margin-top: .5rem; }
+.guide b { font-weight: 600; }
+#result:not([hidden]) ~ .guide, .has-notes .guide { display: none; }
