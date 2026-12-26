@@ -43,6 +43,7 @@ The example is never kept after a reload, so neither are ticks on it. Ticks on a
 ## Left
 
 - Not tried on a real phone: the share sheet, the keyboard and saving a picture inside other apps' browsers. Nobody outside has tried it yet.
+- The page says that notes can disappear on an iPhone: Safari may delete what a site saved after seven days of Safari use without a visit to that site (https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/). Not tried on a real iPhone.
 - Debts ("Dodi utang Andi 50rb") and discounts are shown, not counted.
 - "Budi sama Dodi udah tf Andi 100rb" is shown, not counted: each, or together? "Budi: udh ya ndi 100rb", without a word for sending, is asked about as an expense.
 - "Budi udah bayar makan ke Andi 100rb" is shown, not counted: a purchase or a repayment.
