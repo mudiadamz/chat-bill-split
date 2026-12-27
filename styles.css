@@ -8,6 +8,7 @@ body { margin: 0; }
 h1, h2, p, ul { margin: 0; }
 ul { padding: 0; list-style: none; }
 [hidden] { display: none !important; }
+.is-waiting { visibility: hidden; } /* until the script runs; its room is kept */
 button, input, textarea { font: inherit; color: inherit; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .inner { max-width: 34rem; margin: 0 auto; padding: 0 1rem; }

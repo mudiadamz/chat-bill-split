@@ -3,6 +3,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ADDRESS } from "../src/address.js";
 import { readdirSync, readFileSync, statSync } from "node:fs";
+import { createNotes } from "../src/saved-notes.js";
+import { openPage } from "./open-page.js";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const listScripts = (folder) => readdirSync(new URL(`../${folder}`, import.meta.url)).filter((name) => name.endsWith(".js")).map((name) => [`${folder}${name}`, read(`${folder}${name}`)]);
@@ -90,4 +92,56 @@ test("every field has a label, every button a type", () => {
     assert.ok(labelled.has(tag.match(/\bid="([^"]+)"/)?.[1]) || wrapped.has(tag.match(/\bid="([^"]+)"/)?.[1]), tag);
   }
   for (const [tag] of html.matchAll(/<button\b[^>]*>/g)) assert.match(tag, /type="(?:button|submit)"/);
+});
+
+// ---- What is typed before the script runs ------------------------------------------
+
+const NOTES_KEY = "chat-bill-split";
+const keptText = (page) => JSON.parse(page.storage.getItem(NOTES_KEY)).text;
+const savedText = (text) => ({ [NOTES_KEY]: JSON.stringify({ ...createNotes(), text }) });
+
+test("early text with nothing saved stays, is saved and is counted", async () => {
+  const text = "Andi: ayam 100rb\nYang ikut: Andi, Budi";
+  const page = await openPage({ early: { notes: text }, focused: "notes" });
+  assert.equal(page.byId("notes").value, text);
+  assert.equal(keptText(page), text);
+  assert.equal(page.byId("result").hidden, false);
+  assert.equal(page.byId("transfers").children.length, 1);
+  assert.equal(page.focused(), "notes");
+  assert.deepEqual(page.byId("notes").caret, [text.length, text.length]);
+  assert.equal(page.body.classList.contains("has-notes"), false); // the box stays where it is while the first note is typed
+});
+
+test("early text goes under the saved note, and a reload does not add it again", async () => {
+  const both = "Andi: ayam 100rb\nBudi: es 20rb";
+  const page = await openPage({ saved: savedText("Andi: ayam 100rb"), early: { notes: "Budi: es 20rb" }, focused: "notes" });
+  assert.equal(page.byId("notes").value, both);
+  assert.equal(keptText(page), both);
+  assert.deepEqual(page.byId("notes").caret, [both.length, both.length]);
+  const again = await openPage({ saved: savedText(both), early: { notes: both } });
+  assert.equal(again.byId("notes").value, both);
+});
+
+test("early text equal to the saved note is not doubled", async () => {
+  const saved = savedText("Andi: ayam 100rb");
+  const page = await openPage({ saved, early: { notes: "Andi: ayam 100rb\n" } });
+  assert.equal(page.byId("notes").value, "Andi: ayam 100rb");
+  assert.equal(page.storage.getItem(NOTES_KEY), saved[NOTES_KEY]);
+});
+
+test("without early text the focus stays where it is", async () => {
+  const page = await openPage({ saved: savedText("Andi: ayam 100rb") });
+  assert.equal(page.focused(), null);
+  assert.equal(page.byId("notes").value, "Andi: ayam 100rb");
+});
+
+test("the example is only offered once a tap on it works, and its room is kept until then", async () => {
+  assert.match(read("styles.css"), /\.is-waiting \{ visibility: hidden; \}/);
+  const page = await openPage();
+  const example = page.byId("try-example");
+  assert.equal(page.wasWaiting, true);
+  assert.equal(example.classList.contains("is-waiting"), false);
+  example.fire("click");
+  assert.notEqual(page.byId("notes").value, "");
+  assert.match(read("src/app.js"), /render\(\);[\s\S]*classList\.remove\("is-waiting"\);[^\n]*\n\}?\s*$/);
 });

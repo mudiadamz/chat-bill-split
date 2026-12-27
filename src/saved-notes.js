@@ -50,6 +50,12 @@ export function addTick(sent, { fromKey, toKey, from, to, amount, exact }, payme
 
 export const removeTick = (sent, id) => sent.filter((tick) => tick.id !== id);
 
+/** What was typed before the page was ready goes under the note that was kept, never instead of it. */
+export function addEarlyText(kept, early) {
+  if (early.trim() === "" || early.trim() === kept.trim()) return kept; // the same: the browser filled the box in again
+  return kept.trim() === "" ? early : `${kept.trimEnd()}\n${early}`;
+}
+
 /** Says whether it was kept. */
 export function saveNotes(storage, notes) {
   try {

@@ -5,7 +5,7 @@ import { showQuestions } from "./question-view.js";
 import { readNotes } from "./read-notes.js";
 import { drawSummary } from "./summary-image.js";
 import { formatRupiah } from "./rupiah.js";
-import { addAnswer, addTick, createNotes, loadNotes, removeTick, saveNotes } from "./saved-notes.js";
+import { addAnswer, addEarlyText, addTick, createNotes, loadNotes, removeTick, saveNotes } from "./saved-notes.js";
 import { groupText, roundingText, summarize } from "./summary.js";
 
 const EXAMPLE = `Yang ikut: Andi, Budi, Sari, Dodi, Rina
@@ -308,4 +308,15 @@ byId("copy").addEventListener("click", copy);
 byId("send-picture").addEventListener("click", () => picture({ isShared: true }));
 byId("save-picture").addEventListener("click", () => picture({ isShared: false }));
 
-render();
+start();
+
+function start() {
+  // The page is seen before this script runs, so something may be typed already.
+  const isTyping = document.activeElement === box;
+  if (isTyping) box.classList.toggle("is-first", !hasSomething()); // its focus came before the listener
+  const text = addEarlyText(notes.text, box.value);
+  if (text === notes.text) render();
+  else update({ text });
+  if (isTyping) box.setSelectionRange(box.value.length, box.value.length);
+  byId("try-example").classList.remove("is-waiting"); // last: a tap on it works from here on
+}

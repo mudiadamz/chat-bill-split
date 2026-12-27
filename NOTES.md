@@ -39,6 +39,7 @@ The example is never kept after a reload, so neither are ticks on it. Ticks on a
 - Exact to the rupiah. "Bulatkan ke 500" rounds each transfer and says who gets more or less by it.
 - Text for the group and a picture, 1080 px wide. The line with the address can be left out of the text.
 - Kept on the phone, "Kosongkan" with an undo, works when storage is blocked.
+- Text typed before the script runs goes under the saved notes, and "Coba contoh" is only shown once it works (`tests/open-page.js` runs `app.js` for this).
 
 ## Left
 
