@@ -1,25 +1,21 @@
 // Read a note about who paid for what. Pure: the same text and the same answers
 // always give the same result. A question is allowed, a wrong number without a
 // question never is, and what was not read is in `unread`.
+import { LIST, PHONE, SENDER, splitLines, STAMP, withoutBullet } from "./chat-line.js";
 import { findMoney, withDigits } from "./money.js";
-import { areAlike, cleanWord, isFiller, isShortOfKnown, isWorthAsking, mayBeName, readName, split, takeNames } from "./names.js";
+import { areAlike, cleanWord, isFiller, isShortOfKnown, isWorthAsking, mayBeName, readName, showTags, split, takeNames } from "./names.js";
 import { IS_EXPENSE, Payments } from "./payments.js";
 import { hasOpenNumber, isYear, namesOccasion } from "./plain-numbers.js";
 import { isAboutSending } from "./read-payment.js";
+import { SameNames } from "./same-names.js";
 import { COMMON_NAMES, COUNT_WORDS, FILLERS, ITEM_WORDS, JOINERS, ME, NOT, STOP_WORDS, TITLES, VERBS } from "./words.js";
 import { formatRupiah } from "./rupiah.js";
 
-const DATE = "\\d{1,2}[/.-]\\d{1,2}(?:[/.-]\\d{2,4})?";
-const TIME = "\\d{1,2}[.:]\\d{2}(?:[.:]\\d{2})?(?:\\s?[AaPp]\\.?[Mm]\\.?)?";
-const STAMP = new RegExp(`^[\\u200e\\u200f\\s]*(?:\\[(?:${DATE},?\\s+${TIME}|${TIME},?\\s+${DATE})\\]\\s*|(?:${DATE},?\\s+${TIME})\\s+[-–]\\s+)`);
-const SENDER = /^~?\s*([^:]{1,40}):(?:\s+|$)([^]*)$/;
-const PHONE = /^\+?\d[\d\s()-]{6,}$/;
 const NOT_A_PAYMENT = /(?:^|[^\p{L}])(?:utang|hutang|ngutang|kembalian|kembaliannya|kembaliin|dibalikin|balikin|refund|cashback|diskon|discount|disc|potongan|voucher|kurang|sisa|lunas|saldo|ganti|gantiin|nagih|tagih|patungannya|iuran)(?![\p{L}])/iu;
 const NOT_PAID_YET = /(?:^|[^\p{L}])(?:belum|blm|belom|blom)(?:\s+\p{L}+)?\s+(?:di)?(?:bayar|transfer|tf|lunas)\p{L}*|¤\s*(?:belum|blm|belom|blom)(?:\s+ya)?\s*$/iu;
 const DEBT = /(?:^|[^\p{L}])(?:ngutang|utang|hutang)(?![\p{L}])/iu;
 const PLAN = /(?:^|[^\p{L}])(?:nanti|ntar|mau|kayaknya|kyknya|keknya|rencana|rencananya|budget|budgetnya|estimasi|besok|kira-kira|kira2|kira|sekitar|sktr|(?:ga|gak|nggak|tidak|tdk) jadi|gajadi|batal|jangan|harusnya|mungkin)(?![\p{L}])|\?/iu;
 const TOTAL = /^\s*(?:grand\s+)?(?:total|totalnya|jumlah|jumlahnya|semuanya|ttl)(?![\p{L}])/iu;
-const LIST = /^\s*(?:(?:dan|ini|nah)\s+)?(?:(?:yang|yg)\s+)?(?:ikut|ikutan|hadir|dateng|datang|peserta|anggota|orangnya|orang2nya|personil|member|nama|nama2|namanya|orang)(?:nya)?(?:\s+(?:patungan|makan|acara))?\s*(?::|(?=\s)|$)\s*([^]*)$/iu;
 const NOT_PAID_LIST = /^\s*(?:(?:yang|yg)\s+)?(?:belum|blm|belom|ga|gak|nggak|tidak)\s+(?:bayar|transfer|tf|trf|keluar uang|ikut bayar)\s*:?\s*(?=\p{L})([^]*)$/iu;
 const PAID_BY = /^(?:di(?:bayar|talang|beli|tutup|cover|transfer|pesan|pesen)(?:in|i|kan)?|by|oleh)$/;
 const EXCEPT = /^(?:tanpa|kecuali|selain|minus|tnp)$/;
@@ -28,16 +24,19 @@ const TO_OR_FROM = /^(?:ke|kpd|kepada|dari|dr)$/;
 const JOIN_VERB = /^(?:ikut|ikutan|join|minum|makan|ngopi|nginep|nginap|pesen|pesan|pake|pakai|dapet|kebagian)$/;
 const REPAY_VERB = /^(?:tf|transfer|trf|bayar|membayar|kirim|ngirim|balikin|ganti|gantiin|bayarkan)$/;
 const IS_NOT = new RegExp(`^${NOT}$`);
+const NOTHING_AT_ALL = /^\s*(?:rp\.?\s*)?(?:0(?:[.,]0+)?|nol)(?:,-)?\s*$/i;
+const NOTHING = /(^|[,;]\s*)(\p{L}[\p{L}\s]{0,38}?)(?:\s*:\s*(?:rp\.?\s*)?|\s+rp\.?\s*|\s+(?=\d\s*(?:rb|ribu|rupiah|perak|k|jt|juta)))(?:0(?:[.,]0+)?|nol)(?:\s*(?:rb|ribu|rupiah|perak|k|jt|juta))?(?:,-)?(?=\s*(?:$|[,;]))/giu;
 
 export function readNotes(text, options = {}) {
   // A nickname is often only clear on a later line, so the note is read again
   // with the people that were found.
   let known = new Set();
   let reader;
+  const sameNames = new SameNames(text, options);
   for (let round = 0; round < 3; round++) {
-    reader = new Reader(options, known);
+    reader = new Reader(options, known, sameNames);
     reader.read(text);
-    const found = new Set([...reader.people.keys(), ...reader.aliases.keys()].filter((key) => !ME.has(key)));
+    const found = new Set([...reader.people.keys(), ...reader.aliases.keys()].filter((key) => !ME.has(key) && !sameNames.isUnsure(key)));
     if ([...found].every((key) => known.has(key))) break;
     known = new Set([...known, ...found]);
   }
@@ -45,8 +44,8 @@ export function readNotes(text, options = {}) {
 }
 
 class Reader {
-  constructor({ answers = {}, people = [], edits = {}, sent = [] }, known) {
-    Object.assign(this, { answers, added: people, edits, known });
+  constructor({ answers = {}, people = [], edits = {}, sent = [] }, known, sameNames) {
+    Object.assign(this, { answers, added: people, edits, known, sameNames });
     this.people = new Map();
     this.aliases = new Map();
     this.together = []; // names written in one list are different people
@@ -60,6 +59,7 @@ class Reader {
     this.senders = new Map();
     this.payments = new Payments(this, sent);
     this.lineCounts = new Map();
+    for (const question of sameNames.questions) this.ask(question); // who somebody is comes before what they paid
     for (const [key, answer] of Object.entries(answers)) {
       const [kind, first, second] = key.split("|");
       if (kind === "same" && answer === "yes") this.aliases.set(second, first);
@@ -124,7 +124,7 @@ class Reader {
   }
 
   skip(text, reason = "", matters = true) {
-    if (/[\p{L}\p{N}]/u.test(text)) this.unread.push({ text: text.trim(), reason, matters });
+    if (/[\p{L}\p{N}]/u.test(text)) this.unread.push({ text: showTags(text).trim(), reason, matters });
   }
 
   // --- lines ---
@@ -133,7 +133,7 @@ class Reader {
     this.sender = null;
     this.carry = null; // whose lines these are: { key, kind, isUsed }
     this.isList = false;
-    for (const line of text.replace(/\r/g, "").replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "").replace(/\u00a0|\u202f/g, " ").split("\n")) this.readRaw(line);
+    for (const line of splitLines(text)) this.readRaw(line);
   }
 
   readRaw(line) {
@@ -165,14 +165,24 @@ class Reader {
       return;
     }
     if (/^<?(?:media|gambar|video|audio|stiker|sticker|foto)[^>]{0,20}(?:omitted|tidak disertakan|dihilangkan)>?$|^pesan ini (?:dihapus|telah dihapus)/i.test(this.line)) return this.skip(this.line, "", false);
-    this.readLine(this.line.replace(/^[\s•·*>▪●✓✅-]+/u, "").replace(/^\d{1,2}[.)]\s+(?=\p{L})/u, "").replace(/\*(?=[\p{L}\p{N}])|\*$/gu, "")
-      .replace(/^(?:hari|day|tgl|tanggal)(?:\s+ke)?[-\s]*\d+\s*:\s*/iu, ""));
+    this.readLine(this.sameNames.mark(withoutBullet(this.line)));
   }
 
   readLine(line) {
     // Two sentences are two lines, but "Rp. 5.000" is not.
-    for (const sentence of line.replace(/((?!rp)[\p{L}\p{N}]{2,})[.!]+\s+(?=\p{L})/giu, "$1\n")
+    for (const sentence of this.splitNothing(line).replace(/((?!rp)[\p{L}\p{N}]{2,})[.!]+\s+(?=\p{L})/giu, "$1\n")
       .replace(/(^|\s)(\p{L}+)\s+(?:0|nol)(?=\s*(?:,|$)|\s+\p{Lu})/gu, "\n$2\n").split("\n")) this.readSentence(sentence);
+  }
+
+  // "Sari: 0rb" and "Sari: Rp0" say the same as "Sari 0": in, and paid nothing.
+  splitNothing(line) {
+    return line.replace(NOTHING, (whole, before, name) => {
+      const tokens = split(name);
+      const isPerson = takeNames(tokens, this.known).used === tokens.length || (tokens.length === 1 && mayBeName(name));
+      if (!isPerson) return whole;
+      this.carry = null;
+      return `${before}\n${name}\n`;
+    });
   }
 
   readSentence(line) {
@@ -245,6 +255,7 @@ class Reader {
     const tokens = split(text);
     if (tokens.length === 0) return;
     if (this.readCount(tokens)) return;
+    if (this.sender && !this.carry && NOTHING_AT_ALL.test(text)) return void this.senderKey();
     const list = LIST.exec(text) ?? NOT_PAID_LIST.exec(text);
     if (list) {
       if (!/\p{L}/u.test(list[1])) {
@@ -279,6 +290,7 @@ class Reader {
     if (names.length > 0) this.mentioned.push(...names.filter((name) => !ME.has(cleanWord(name))).map((name) => ({ name, line: this.line })));
     const first = cleanWord(tokens[0]);
     if (tokens.length === 1 && mayBeName(tokens[0]) && !this.sender) return this.askJoins(tokens[0].replace(/[^\p{L}]/gu, ""), text);
+    if (tokens.length === 2 && !this.sender && /^\p{Lu}/u.test(tokens[0]) && mayBeName(tokens[0]) && names.length === 0 && /^\p{L}$/u.test(tokens[1])) return this.askJoins(text.trim(), text); // "Memet A"
     if (tokens.length > 1 && mayBeName(tokens[0]) && IS_NOT.test(cleanWord(tokens[1])) && /^bayar/.test(cleanWord(tokens[2] ?? "")) && !/\d/.test(text)) return this.addTogether([tokens[0]]);
     const matters = hasOpenNumber(text, { hasYear }) || (/(?:^|\s)(?:ikut\p{L}*|tanpa|cuma|kecuali|khusus|buat|untuk|bayar\p{L}*|beli\p{L}*)(?![\p{L}])/iu.test(text) && !STOP_WORDS.has(first) && tokens.length > 1 && !ITEM_WORDS.has(first)) || EXCEPT.test(first)
       || (names.length > 0 && tokens.some((token) => ITEM_WORDS.has(cleanWord(token)) || /^(?:cuma|cuman|doang|traktir\p{L}*)$/u.test(cleanWord(token))));
@@ -313,12 +325,12 @@ class Reader {
     const rest = [...tokens.slice(0, at), ...tokens.slice(at + (COUNT_WORDS.has(words[at]) ? 1 : 2))]
       .filter((token) => !/^(?:kita|kami|ada|peserta|anggota|personil|jumlah|jumlahnya|total|cuma|yang|yg|ikut|patungan|bagi|dibagi|buat|untuk|orangnya|semua)?$/.test(cleanWord(token)));
     if (rest.length > 0 && !this.readList(rest)) return false;
-    if (count >= 2) this.counts.push({ count, text: tokens.join(" ") });
+    if (count >= 2) this.counts.push({ count, text: showTags(tokens.join(" ")) });
     return true;
   }
 
   exclude(names, item, text) {
-    this.exclusions.push({ people: names.map((name) => (ME.has(cleanWord(name)) ? this.person(name) : this.resolve(readName(name).key))), item, text });
+    this.exclusions.push({ people: names.map((name) => (ME.has(cleanWord(name)) ? this.person(name) : this.resolve(readName(name).key))), item: showTags(item), text });
   }
 
   addTogether(names) {
@@ -327,7 +339,8 @@ class Reader {
     else if (this.isList) (this.listKeys ??= []).push(keys[0]);
   }
 
-  askJoins(name, line) {
+  askJoins(raw, line) {
+    const name = showTags(raw);
     const key = `joins|${name.toLowerCase()}`;
     const answer = this.answers[key];
     if (answer === "yes" || this.aliases.has(readName(name)?.key)) return this.person(name);
@@ -437,7 +450,7 @@ class Reader {
 
   readPiece(piece, carry) {
     const { before, amount, after } = piece;
-    const shown = `${before} ${amount.text} ${after}`.replace(/\s+/g, " ").trim();
+    const shown = showTags(`${before} ${amount.text} ${after}`).replace(/\s+/g, " ").trim();
     const whole = `${before} ¤ ${after}`;
     if (TOTAL.test(before) && split(before).length <= 3) {
       this.totals ??= [];
@@ -480,7 +493,7 @@ class Reader {
       else this.askOnlyFor(expense, inside, words);
       if (this.answers[`scope|${key}`] || suspect) words = trimWords(words.filter((_, index) => index < inside.index || index >= inside.index + inside.length));
     }
-    expense.item = words.join(" ").replace(/\s+([,.])/g, "$1").replace(/^[\s,.=:+&/-]+|[\s,.=:+&/-]+$/g, "");
+    expense.item = showTags(words.join(" ")).replace(/\s+([,.])/g, "$1").replace(/^[\s,.=:+&/-]+|[\s,.=:+&/-]+$/g, "");
     const unknown = this.unknownPerson(expense.item, origin, carry);
     const isTail = inside && !origin && tail.rest.length > 0 && takeNames(tail.rest.filter((token) => !isFiller(token)), this.known).used === tail.rest.filter((token) => !isFiller(token)).length;
     if (isTail && this.isTailPayer(inside.name)) expense.payer = this.person(inside.name);
@@ -821,6 +834,7 @@ class Reader {
     const senders = [...this.senders.keys()].map((sender) => this.resolve(readName(sender)?.key ?? ""));
     const apart = [...this.together, ...this.apart, ...this.payments.pairs(), senders];
     const findLong = (short, isIntroduced) => people.filter(({ key: long }) => isWorthAsking(short, long, isIntroduced)
+      && !(long.startsWith(`${short} `) && this.sameNames.isOpen(short))
       && !this.isAnswered(short, long)
       && !apart.some((keys) => keys.includes(short) && keys.includes(long)));
     const ask = (short, name, line, candidates) => {
@@ -861,14 +875,21 @@ class Reader {
       for (const second of list.slice(index + 1)) {
         const isTitled = second.key === `${second.title} ${first.key}`;
         if (!isTitled && !areAlike(first.key, second.key)) continue;
+        if (this.sameNames.isOpen(first.key) && first.key.split(" ")[0] === second.key.split(" ")[0]) continue; // that question comes first
         if (this.shortPairs.has(pairOf(first.key, second.key))) continue;
         if (this.together.some((keys) => keys.includes(first.key) && keys.includes(second.key))) continue;
         const key = `same|${first.key}|${second.key}`;
         if (this.isAnswered(first.key, second.key)) continue;
         const nameOf = (person, other) => (person.title && (isTitled || !person.hasBare) ? `${capital(person.title)} ${person.name}` : person.name) || other;
-        this.ask({ key, kind: "same", text: `${nameOf(first)} dan ${nameOf(second)} orang yang sama?`, options: [{ label: "Ya, sama", value: "yes" }, { label: "Beda orang", value: "no" }] });
+        this.ask({ key, kind: "same", text: `${nameOf(first)} dan ${nameOf(second)} orang yang sama?`, options: [{ label: "Ya, sama", value: "yes" }, { label: "Beda orang", value: "no" }, ...this.thingOption(first.key, second.key)] });
       }
     });
+  }
+
+  // "Budi" and "Budi lakban": it may be no name at all.
+  thingOption(first, second) {
+    const key = [first, second].some((one) => !one.includes(" ")) ? this.sameNames.maybeThing(first, second) : null;
+    return key ? [{ label: `${readName(key.split(" ").slice(1).join(" ")).name} itu barang`, value: "thing", answers: { [`tag|${key}`]: "thing" } }] : [];
   }
 
   askCount(people) {

@@ -12,11 +12,23 @@ What exists already, read on 24 Dec 2026: https://github.com/Weinssy/split-bill-
 
 ## Status
 
+v0.2.2, 2026-12-29. Two people with one first name are no longer merged without a question. Checked with `npm test` (382 tests) and node only. **How it looks on a phone was not checked for this version: no browser was used.** The new question goes through the same code as the others, but nobody has looked at it, at the longer names on the page or at the picture.
+
+New in v0.2.2:
+
+- "Budi A" and "Budi B", "Budi 1" and "Budi 2", "Budi RT1" and "Budi RT2", "Budi (kantor)" and "Budi (rumah)" are different people. They were one Budi who had bought "A" and "B", and everybody's share was wrong.
+- "Budi Santoso 100rb" and "Budi Hartono 50rb": asked once for each first name, people or things. "Campur" asks one by one. Known things ("Budi ayam", "Budi arang") are not asked about.
+- "Budi" beside "Budi S" or "Budi Santoso": asked whether they are the same.
+- "Sari: 0", "Sari: 0rb" and "Sari: Rp0" mean that Sari is in and paid nothing.
+- Names are kept up to 40 letters. In the picture a long name that shares its first name is cut in the middle, so its end stays readable.
+
+Every note in the tests of v0.2.1 (1,618 readings) gave the same result and no new question. About 4,600 made-up notes with shared first names, answered the way somebody who knows would, gave no wrong result without a question.
+
 v0.2.1, 2026-12-24. Live since that day, and at https://siapa-bayar-siapa.admuiux.com since 2026-12-25. Checked on the first address in headless Chrome at 360 and 320 px: both notes that went wrong, the questions, the result, the text, the picture and a reload. No console error, no sideways scroll, no request to another host.
 
 New in v0.2.1: a shortened name is asked about, and "bakar2", dates and years no longer make a right result "belum lengkap". Both were met by somebody trying the page.
 
-Tested with `node --test` (345 tests) and headless Chrome at 360 and 320 px on a local server: both notes that went wrong, through the questions to the result, the text and the picture, each answer after a reload, "Abaikan", long names in the question buttons, and at 360 px everything about payments from v0.2.0. No sideways scroll, no console error, no request to another host.
+v0.2.1 was tested with `node --test` (345 tests) and headless Chrome at 360 and 320 px on a local server: both notes that went wrong, through the questions to the result, the text and the picture, each answer after a reload, "Abaikan", long names in the question buttons, and at 360 px everything about payments from v0.2.0. No sideways scroll, no console error, no request to another host.
 
 Compared with v0.2.0: 9,000 made-up notes and 319 lines from the tests gave the same. Of 3,000 made-up notes with similar names, chatter and payments, 16 differed: all of them now ask whether Andi is Andika, Ani is Anita or Nur is Nurul, where the short name was only mentioned in passing. Of 167 typed by hand, two differed: a title with "bakar2", and "Budi: udh ya ndi 100rb", which is asked now.
 
@@ -43,6 +55,17 @@ The example is never kept after a reload, so neither are ticks on it. Ticks on a
 
 ## Left
 
+Two people with one first name can still be merged without a question here:
+
+- "Budi 100rb" and "Budi 2 ayam 50rb" is one Budi with two chickens, also when somebody is called "Budi 2". Two different numbers in front of things are asked about.
+- The word behind the name is a known thing or a small word: "Budi kos" and "Budi listrik", "Budi Jago" and "Budi Mandiri" (also banks).
+- Told apart only by an emoji or behind a comma: "Budi, kantor 100rb".
+- "Yang ikut: Budi, Sari" with one "Budi Santoso 100rb" is read as the same Budi.
+
+And the other way round: "Budi Bali: tiket 100rb" and "Budi Lombok: tiket 50rb", with capitals and a colon, are two people without a question. This was so before.
+
+- First names that are not in the list ("Memet A 100rb", "Muhammad Iqbal 50rb") are asked about line by line, not once.
+- A note kept from before v0.2.2 in which one Budi is now two: a transfer ticked for "Budi" is shown as not counted, and taps on "Budi" are gone. The page says that it is not complete because of the tick, not because of the taps.
 - Not tried on a real phone: the share sheet, the keyboard and saving a picture inside other apps' browsers. Nobody outside has tried it yet.
 - The page says that notes can disappear on an iPhone: Safari may delete what a site saved after seven days of Safari use without a visit to that site (https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/). Not tried on a real iPhone.
 - Debts ("Dodi utang Andi 50rb") and discounts are shown, not counted.
@@ -72,6 +95,9 @@ The first address, https://siapa-bayar-siapa.vercel.app, stays online without a 
 
 - `src/chat-receipt/` holds `amounts`, `number-words`, `wrap-text` and `dom`, copied unchanged from `daily-stock-recap/src/chat-receipt`, which has them from the chat-receipt project (commit `edfec9f`). Nothing in them is edited here.
 - `money.js` finds the amounts, `names.js` the names, `read-notes.js` reads the note, `settle.js` counts, `summary.js` makes the text. None of them knows the page.
+- `same-names.js` looks at the whole note before a line is read, and decides which words behind a first name are part of the name. While the lines are read, "Budi RT1" is one word of letters (`joinTag` in `names.js`), so no other rule can take "RT1" for an item or "1" for a price. `showTags` turns it back; nothing outside the reader ever sees it.
+- What was said about "Santoso" is kept per word (`tag|budi santoso`: `person`, `thing` or `ask`), so a Budi Wijaya who comes later is asked about alone.
+- `chat-line.js` has the shape of a copied message and of a list, for both readers.
 - `plain-numbers.js` knows which numbers are no price: dates, years, "bakar2".
 - Who "Rin" is, is kept per pair (`same|rini|rin`: yes, `same|rina|rin`: no), like the answer about Rina and Rini. So a Rinto who comes later is asked about alone.
 - `read-payment.js` decides whether a piece of a line is money between friends, and in which direction. `payments.js` keeps those pieces, asks what is open and compares them with the ticks. `read-notes.js` asks it before it looks for an expense.
@@ -94,6 +120,7 @@ A payment in the note of exactly the rounded amount counts the same way while ro
 
 ## The mistakes
 
+- v0.2.1 and before: "Budi A 100rb", "Budi B 50rb", "Sari" gave two people, items "A" and "B", and a wrong transfer marked as complete. A first name from the list ended the name, and the rest became the item. The made-up groups in the tests only had different first names, so they never showed it; `tests/generated-same-names.test.js` does now, and found three more such cases while this was fixed.
 - v0.2.0: "Rin: gelas 15rb" beside Rina and Rini became a sixth person without a question, because names under four letters were never compared. Every share was wrong and nothing said so.
 - v0.2.0: the page broke as soon as everything was sent, because a value was used before it was set. All 267 tests were green; the check in Chrome found it. The tests do not run `app.js`.
 - v0.2.0, but older: the first tap after typing a new note was lost, because leaving the box drew the page again under the finger. Leaving the box no longer draws the result.

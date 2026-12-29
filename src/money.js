@@ -7,7 +7,7 @@ import { hideDates } from "./plain-numbers.js";
 
 const HAS_BIG_WORD = /(?:^|[^\p{L}])(?:ribu|juta|ratus|puluh|seribu|sejuta|sepuluh|seratus)(?![\p{L}])/iu;
 const BARE = /(^|[^\p{L}\p{N}.,/:@#+-])([0-9][0-9.,]*)(?![\p{L}\p{N}/:%]|[-+][0-9])/gu;
-const COUNTED = /^\s{0,2}(?:orang|org|pcs|pc|unit|buah|biji|lembar|butir|ekor|kali|km|kg|kilo|ons|gram|gr|liter|ltr|ml|malam|hari|jam|menit|porsi|bungkus|botol|kotak|box|dus|pak|ikat|sak|karung|tiket|kamar|x\s*[0-9@]|tahun|bulan|galon|gelas|cup|tusuk|potong|loyang|mobil|motor)(?![\p{L}\p{N}])/iu;
+export const COUNTED = /^\s{0,2}(?:orang|org|pcs|pc|unit|buah|biji|lembar|butir|ekor|kali|km|kg|kilo|ons|gram|gr|liter|ltr|ml|malam|hari|jam|menit|porsi|bungkus|botol|kotak|box|dus|pak|ikat|sak|karung|tiket|kamar|x\s*[0-9@]|tahun|bulan|galon|gelas|cup|tusuk|potong|loyang|mobil|motor)(?![\p{L}\p{N}])/iu;
 
 export const withDigits = (line) => (HAS_BIG_WORD.test(line) ? digitsForWords(line) : line);
 

@@ -1,12 +1,12 @@
 // Money that friends sent each other: what the note says, and what was ticked on
 // the page. Works for the reader in read-notes.js, which owns people and questions.
-import { cleanWord, readName } from "./names.js";
+import { PHONE } from "./chat-line.js";
+import { cleanWord, readName, showTags } from "./names.js";
 import { findMoney } from "./money.js";
 import { isAboutSending, parsePayment, parsePaymentRow, readPaymentHeading } from "./read-payment.js";
 import { formatRupiah } from "./rupiah.js";
 import { ME } from "./words.js";
 
-const PHONE = /^\+?\d[\d\s()-]{6,}$/;
 const REST = /^\s*(?:tinggal\s+)?(?:sisa|sisanya|kurang|kurangnya|kurangannya)(?![\p{L}])/iu;
 const YES_NO = [{ label: "Ya", value: "yes" }, { label: "Bukan", value: "no" }];
 const SAME = [{ label: "Ya, sama", value: "yes" }, { label: "Beda, dua kali transfer", value: "no" }];
@@ -267,7 +267,7 @@ export class Payments {
   join(party, line) {
     const key = this.keyOf(party);
     if (key) return key;
-    const raw = party.raw ?? party.key;
+    const raw = showTags(party.raw ?? party.key);
     if (this.reader.answers[`joins|${raw.toLowerCase()}`] === "no") return null;
     return this.reader.askJoins(raw, line) ?? undefined;
   }

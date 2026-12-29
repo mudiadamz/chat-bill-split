@@ -50,6 +50,8 @@ Pesan yang disalin dari WhatsApp juga bisa. Yang mengirim pesan dianggap yang ba
 
 **Rina dan Rini?** Dianggap dua orang, lalu kamu ditanya. Kalau ada yang menulis `Rin` saja, kamu ditanya itu Rina, Rini, atau orang lain. `Kak Andi` dan `andi` langsung dianggap satu orang.
 
+**Ada dua Budi?** Tulis bedanya, misalnya `Budi A` dan `Budi B`, `Budi RT1` dan `Budi RT2`, atau `Budi (kantor)` dan `Budi (rumah)`. Kalau `Budi Santoso 100rb` dan `Budi Hartono 50rb`, kamu ditanya dulu itu dua orang atau barang yang dibeli Budi.
+
 **Ada yang sudah transfer duluan?** Ketuk **Sudah ditransfer** di barisnya, atau tulis `Dodi udah transfer Andi 50rb`. Kalau kelebihan, kelihatan siapa yang harus mengembalikan. Kalau penerimanya tidak ditulis, kamu ditanya.
 
 **Transfernya dicek ke bank?** Tidak. Halaman ini percaya saja sama yang kamu ketuk atau tulis, jadi cek sendiri uangnya sudah masuk atau belum.

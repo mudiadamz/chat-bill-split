@@ -38,8 +38,11 @@ function layOut(context, summary, address) {
     context.textAlign = align;
     context.fillText(text, x, y);
   });
+  const firstNames = summary.balances.map(({ name }) => name.split(" ")[0]);
   const shorten = (text, style, width) => {
     if (measure(style)(text) <= width) return text;
+    const [first] = text.split(" ");
+    if (firstNames.filter((name) => name === first).length > 1) return shortenMiddle(text, (short) => measure(style)(short) <= width);
     let short = [...text];
     while (short.length > 1 && measure(style)(`${short.join("")}…`) > width) short = short.slice(0, -1);
     return `${short.join("")}…`;
@@ -198,6 +201,17 @@ function drawTicket(context, x, y, width, height) {
   context.closePath();
   context.fill();
   context.restore();
+}
+
+/** "Budi Santoso Wijaya" becomes "Budi Sa…Wijaya": with two Budis the end says which one it is. */
+export function shortenMiddle(text, fits) {
+  const letters = [...text];
+  for (let left = letters.length - 1; left > 2; left--) {
+    const end = Math.ceil(left / 2);
+    const short = `${letters.slice(0, left - end).join("").trimEnd()}…${letters.slice(-end).join("").trimStart()}`;
+    if (fits(short)) return short;
+  }
+  return `${letters[0]}…${letters.at(-1)}`;
 }
 
 // A short name leaves its room to the other one.

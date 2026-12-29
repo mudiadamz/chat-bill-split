@@ -27,6 +27,8 @@ const ARROW = /\s*(?:→|➡\ufe0f?|⇒|[-=]+>)\s*/g;
 const MONEY = "¤";
 
 const isVerb = (word) => [SEND, GIVE, SENT_BY, PAID_BY, GET, GET_FROM].some((verb) => verb.test(word));
+/** A word that says something about sending money, or about the bank it went through. */
+export const isPaymentWord = (word) => isOwnWord(word);
 const isOwnWord = (word) => isVerb(word) || [DONE, NOT_YET, UNSURE, TO, FROM, WITH, FOR, CHANNEL, NEUTRAL, NOT_FRIENDS].some((words) => words.test(word));
 /** Whether a label such as "Dodi udah transfer ke Andi:" is about sending. */
 export const isAboutSending = (text, { isGiving = false } = {}) => split(withArrows(text)).some((token) => [SEND, SENT_BY, GET, ...(isGiving ? [GIVE] : [])].some((verb) => verb.test(cleanWord(token)))) || new RegExp(ARROW).test(text)
