@@ -9,6 +9,8 @@
 <h3 align="center"><a href="https://siapa-bayar-siapa.admuiux.com">Coba sekarang, gratis</a></h3>
 <p align="center">Langsung jalan di HP. Tanpa daftar, tanpa pasang aplikasi.</p>
 
+<p align="center">Dipimpin <a href="https://mudiadamz.github.io/speaking/">Adam Mudianto</a>, developer lead.</p>
+
 ## Pernah begini?
 
 Habis bakar-bakar tahun baru. Andi beli ayam, Budi beli minuman, Sari bayar jagung. Besoknya harus ada yang menghitung siapa kurang berapa, lalu menagih. Hitungnya malas, nagihnya nggak enak.
